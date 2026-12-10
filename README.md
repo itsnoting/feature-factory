@@ -8,7 +8,7 @@ learned back into the pipeline.
 ```
 /build-prd  ──►  docs/prd/<slug>/             (grill → factory-ready PRD bundle:
                                                prd.md + tdd.md + assets/)
-/build-feature ─►  feature-factory.js         (decompose → critique → implement:
+/build-feature ─►  feature-factory.js         (decompose → critique → art direction → implement:
                                                serial chain + parallel worktree
                                                slices → merge → gates → audit →
                                                acceptance → adversarial review
@@ -26,7 +26,8 @@ preflight loads them back, so every feature makes the next PRD sharper.
 
 | Repo path | Installs to | Role |
 |---|---|---|
-| `workflows/feature-factory.js` | `~/.claude/workflows/` | The engine: plan → critique (degenerate-plan guard) → implement (dependent slices serialized in the main tree; file-disjoint slices concurrent in isolated git worktrees, merged back fast-gated) → gate/audit/acceptance/review/verify/fix loop. The audit judges against the gate output it is handed; minor review findings ride the result instead of being silently dropped. Supports `cfg.model` (verification-loop model override, resume-cache-safe), mobile-mcp per-platform acceptance, gate-agent retry. |
+| `workflows/feature-factory.js` | `~/.claude/workflows/` | The engine: plan → single-pass critique (degenerate-plan guard) → art direction for UI slices (`cfg.artDirection`, auto by default; its visual criteria become a final review dimension judged on the rendered UI) → implement (dependent slices serialized in the main tree; file-disjoint slices concurrent in isolated git worktrees, merged back fast-gated) → gate/audit/acceptance/review/verify/fix loop. The audit judges against the gate output it is handed; minor review findings ride the result instead of being silently dropped. Supports `cfg.model`/`cfg.models` (per-role model override, resume-cache-safe), `cfg.localExec` (offload Implement-phase code-writing to a local model via the `delegate-local` MCP server, verification stays on the session model), mobile-mcp per-platform acceptance, gate-agent retry, `envProblems` reporting channel, round budget shown to the fixer. |
+| `agents/art-director.md` | `~/.claude/agents/` | Art director for any UI: sets visual direction from the existing design system before UI is built, judges the rendered result after. Used by `/build-prd` (writes `assets/art-direction.md`) and for ad-hoc UI work. |
 | `factory-profiles/resolve.py` | `~/.claude/factory-profiles/` | Deterministic profile resolver: sniffs the repo's stack from marker files (Flutter / React Native lookalikes ruled out before the KMP rule — they carry both native trees), merges the matching profile with the repo overlay `<repo>/.claude/factory.json`. Tested: `test_resolve.py`. |
 | `factory-profiles/kmp-android-ios.json` | `~/.claude/factory-profiles/` | Stack profile: Kotlin Multiplatform Android+iOS (gradle gates, Roborazzi snapshot **verify**, connected E2E). A clean stack template — nothing repo- or machine-specific belongs in a profile; that content goes in the repo overlay. |
 | `skills/build-prd/SKILL.md` | `~/.claude/skills/build-prd/` | Interrogation → PRD bundle. 16-area coverage checklist (surface inventory, justified IA, content completeness, interaction & motion, golden copy samples, reuse contract, device-feel pass), standing-conventions preflight. |
@@ -54,10 +55,11 @@ resolve from the plugin's bundled `factory-profiles/`, with
 ```bash
 git clone https://github.com/itsnoting/feature-factory.git
 cd feature-factory
-mkdir -p ~/.claude/workflows ~/.claude/factory-profiles ~/.claude/skills
+mkdir -p ~/.claude/workflows ~/.claude/factory-profiles ~/.claude/skills ~/.claude/agents
 cp workflows/feature-factory.js        ~/.claude/workflows/
 cp factory-profiles/*                  ~/.claude/factory-profiles/
 cp -R skills/build-prd skills/build-feature skills/finish-feature ~/.claude/skills/
+cp agents/art-director.md             ~/.claude/agents/
 ```
 
 Do NOT combine both installs — duplicate skills will collide.

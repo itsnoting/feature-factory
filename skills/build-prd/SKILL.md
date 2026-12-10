@@ -176,6 +176,26 @@ item silently.)
     (Always last: the interview closes by naming what remains genuinely
     unresolved, after every resolvable area above has been forced to an answer.)
 
+### 2b. Art direction (any feature with UI)
+If the surface inventory (item 3) lists any user-facing UI, hand the visual
+design to the `art-director` agent (this plugin's `agents/art-director.md`)
+before assembling. Give it the surface inventory, the UX/motion answers (item
+8), the golden samples, any mockups produced so far, and the scanned file paths
+for the existing design system. Ask it to write its brief to
+`docs/prd/<slug>/assets/art-direction.md`.
+
+Why here: visual direction decided at spec time gets approved once by the user;
+decided during the build it gets invented per slice and comes back as "that's
+not what I meant". Show the user the brief's direction and visual criteria and
+fold their corrections in. Then:
+- Link it from the PRD's **UX, interaction & motion** section as `NORMATIVE`.
+- Copy its visual criteria into the acceptance criteria of the requirements they
+  belong to, worded as what the user sees.
+
+The factory runs the same art-director role again for UI slices and adopts this
+file as the authority instead of redesigning. If the user declines art
+direction, record that under Constraints.
+
 ### 3. Assemble the PRD
 
 **Output layout — one directory per feature.** Create `docs/prd/<slug>/` and keep
@@ -185,8 +205,9 @@ EVERYTHING the spec produces inside it:
 docs/prd/<slug>/
 ├── prd.md      — the PRD (template below; the path build-feature consumes)
 ├── tdd.md      — the technical design, when one is produced
-└── assets/     — everything else generated for the spec: mockups (HTML/images),
-                  golden-sample files, eval fixtures, diagrams, exported research
+└── assets/     — everything else generated for the spec: art-direction.md (UI
+                  features), mockups (HTML/images), golden-sample files, eval
+                  fixtures, diagrams, exported research
 ```
 
 Why a directory: features accumulate companions (TDD, mockups, fixtures), and flat
@@ -251,6 +272,9 @@ Run this rubric; fix anything that fails, then show the user the PRD:
       against it.
 - [ ] Every interactive/floating/collapsible surface has open/close/dismiss/
       restore motion specified (or an explicit "instant").
+- [ ] UI feature: `assets/art-direction.md` exists from the art-director agent,
+      user-approved, linked as NORMATIVE, its visual criteria folded into
+      acceptance criteria (or a recorded decision to skip it).
 - [ ] Every criterion states a user-visible truth, not an artifact internal
       (no "file/baseline contains string X" — say what the user sees instead).
 - [ ] Non-goals section is non-empty.

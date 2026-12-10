@@ -28,10 +28,18 @@ fall back to `~/.claude/workflows/feature-factory.js` and
 `~/.claude/factory-profiles/`.)
 
 ## The loop
-decompose PRD → critique the plan (before coding) → implement slice-by-slice
+decompose PRD → one critique pass hardens the plan (before coding) → **art
+director** sets visual direction for UI slices → implement slice-by-slice
 (each self-fixing until the fast gate is green) → run the full gates →
-adversarial review, every finding verified by a skeptic → fix → repeat until
-**all gates green AND every acceptance criterion met**, up to `maxRounds`.
+adversarial review (plus an art-direction review of the rendered UI), every
+finding verified by a skeptic → fix → repeat until **all gates green AND every
+acceptance criterion met**, up to `maxRounds`.
+
+Design stance (from "Unhobbling agent harnesses"): checks run on finished work
+against clear completion criteria, not as intermediate review steps; specific
+failures go back to one fixer with a capped number of rounds; agents are told
+the round budget and get an `envProblems` channel for environment trouble
+instead of working around it silently.
 
 ## Steps
 
@@ -119,9 +127,15 @@ adversarial review, every finding verified by a skeptic → fix → repeat until
    It runs in the background and notifies on completion. Watch with `/workflows`.
    This spawns many agents and is token-heavy — this skill IS the explicit opt-in.
 
+   **UI features get an art director.** The engine runs one automatically
+   (`artDirection: 'auto'`) whenever a slice is flagged `ui`. If the bundle has
+   `assets/art-direction.md` (from `/build-prd`), list it in the manifest as
+   NORMATIVE so the engine's art director adopts it instead of redesigning.
+   Pass `artDirection: true` to force it on, `false` only if the user opts out.
+
 5. **Report honestly.** When it returns, relay `green`, per-slice status, final
-   gate results, and any `openFindings` or skipped gates. Do NOT claim success if
-   `green` is false — surface what's still red.
+   gate results, and any `openFindings`, `envProblems` or skipped gates. Do not
+   claim success if `green` is false: surface what's still red.
 
 6. **Human-in-the-loop close-out.** Follow the resolved `procedures`:
    - Eyeball any newly recorded snapshot baselines.
@@ -185,6 +199,11 @@ not a research assignment.
 
 ## Tuning
 - `maxRounds` (default 3) caps the gate→review→fix loop.
+- Work coming back shallow? Raise the session's effort (or a role's model via
+  `models`) before adding instructions or capitalized warnings to prompts:
+  boosters are an uncalibrated effort signal that mostly adds cost.
+- Ad-hoc UI work outside the factory still gets the `art-director` agent:
+  direction before building, review of the rendered result after.
 - Change gates/dimensions for a whole stack by editing its profile JSON
   (bundled in `$PLUGIN_ROOT/factory-profiles/`, or your override in
   `~/.claude/factory-profiles/`).
@@ -192,3 +211,15 @@ not a research assignment.
   `$PLUGIN_ROOT/factory-profiles/README.md`).
 - For a small change that doesn't warrant the fan-out, skip the factory and just
   implement inline with `/code-review` + the profile's gate commands.
+- `localExec: true` (+ optional `localModel: '<name>'`) offloads the
+  Implement-phase code-writing to a local model via the `delegate-local` MCP
+  server (Ollama/llama.cpp/etc — https://github.com/fegone/claude-code-delegate-local).
+  Only Implement is eligible; Decompose/Critique/Gate/Audit/Review/Fix always
+  run on the session model, and the Implement agent still owns verification
+  (fast gate + acceptance criteria) and falls back to implementing directly if
+  the local dispatch doesn't land. Requires `delegate-local` registered as an
+  MCP server (`claude mcp add delegate-local --scope user ...`) — if it isn't
+  connected, the Implement agent's tool call will simply fail and it should
+  fall back to implementing directly per its own instructions. Only turn this
+  on for a stack/repo you've verified the local model handles well; it trades
+  some correctness risk for token/cost savings on the highest-volume phase.
